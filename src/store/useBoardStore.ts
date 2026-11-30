@@ -7,6 +7,7 @@ import {
   findContainedTextNodes,
 } from '../engine/binding';
 import { clampZoom, getCombinedBounds, zoomAtPoint } from '../engine/geometry';
+import { autoLayoutBoard } from '../engine/layout';
 import type {
   BoardData,
   Edge,
@@ -48,6 +49,8 @@ interface PersistedPayload {
   viewport: Viewport;
   defaultRouting?: EdgeRouting;
   snapToGridEnabled?: boolean;
+  boardTitle?: string;
+  showMiniMap?: boolean;
 }
 
 function loadInitialPersisted(): Partial<PersistedPayload> {
@@ -101,6 +104,8 @@ export interface BoardStore extends BoardData {
   };
   clipboard: BoardData | null;
   showHint: boolean;
+  boardTitle: string;
+  showMiniMap: boolean;
 
   setTool: (tool: ToolMode) => void;
   toggleToolLock: () => void;
@@ -108,6 +113,8 @@ export interface BoardStore extends BoardData {
   toggleSnapToGrid: () => void;
   setHoveredShapeId: (id: string | null) => void;
   dismissHint: () => void;
+  setBoardTitle: (title: string) => void;
+  toggleMiniMap: () => void;
 
   // History
   pushHistorySnapshot: (snapshot?: BoardData) => void;
@@ -149,6 +156,15 @@ export interface BoardStore extends BoardData {
   unbindShapeText: (shapeId: string, textId?: string) => void;
   applyPreset: (shapeIds: string[], preset: SemanticPresetId) => void;
   editOrCreateShapeText: (shapeId: string) => void;
+  bringToFront: (shapeId: string) => void;
+  sendToBack: (shapeId: string) => void;
+  insertQuickNode: (
+    preset: SemanticPresetId,
+    kind: ShapeKind,
+    centerWorld: Point,
+    defaultLabel: string
+  ) => string;
+  applyAutoLayout: (direction?: 'TD' | 'LR') => void;
 
   // Edges
   createEdge: (
@@ -182,6 +198,8 @@ export const useBoardStore = create<BoardStore>((set, get) => {
       viewport: s.viewport,
       defaultRouting: s.defaultRouting,
       snapToGridEnabled: s.snapToGridEnabled,
+      boardTitle: s.boardTitle,
+      showMiniMap: s.showMiniMap,
     });
   };
 
@@ -202,6 +220,8 @@ export const useBoardStore = create<BoardStore>((set, get) => {
     history: { past: [], future: [] },
     clipboard: null,
     showHint: true,
+    boardTitle: initial.boardTitle ?? 'Untitled Agent Flow',
+    showMiniMap: initial.showMiniMap ?? true,
 
     setTool: (tool) => set({ tool }),
     toggleToolLock: () => set((s) => ({ toolLock: !s.toolLock })),
@@ -215,6 +235,14 @@ export const useBoardStore = create<BoardStore>((set, get) => {
     },
     setHoveredShapeId: (hoveredShapeId) => set({ hoveredShapeId }),
     dismissHint: () => set({ showHint: false }),
+    setBoardTitle: (boardTitle) => {
+      set({ boardTitle });
+      persist();
+    },
+    toggleMiniMap: () => {
+      set((s) => ({ showMiniMap: !s.showMiniMap }));
+      persist();
+    },
 
     pushHistorySnapshot: (snapshot) => {
       const s = get();
@@ -527,12 +555,16 @@ export const useBoardStore = create<BoardStore>((set, get) => {
         (m, sh) => Math.max(m, sh.zIndex),
         0
       );
+      const minZ = Object.values(s.shapes).reduce(
+        (m, sh) => Math.min(m, sh.zIndex),
+        1
+      );
 
       const id = makeId('shp');
-      const contained = findContainedTextNodes(
-        { ...rect, kind },
-        s.textNodes
-      );
+      const contained =
+        kind === 'group'
+          ? []
+          : findContainedTextNodes({ ...rect, kind }, s.textNodes);
 
       const nextTextNodes = { ...s.textNodes };
       const childTextIds: string[] = [];
@@ -556,9 +588,9 @@ export const useBoardStore = create<BoardStore>((set, get) => {
         width: rect.width,
         height: rect.height,
         preset,
-        strokeWidth: 2,
+        strokeWidth: kind === 'group' ? 1.5 : 2,
         childTextIds,
-        zIndex: maxZ + 1,
+        zIndex: kind === 'group' ? minZ - 1 : maxZ + 1,
       };
 
       set({
@@ -1053,6 +1085,124 @@ export const useBoardStore = create<BoardStore>((set, get) => {
         selectedIds: { shapes: [], textNodes: [], edges: [] },
         editingTextId: null,
         editingEdgeId: null,
+      });
+      persist();
+    },
+
+    bringToFront: (shapeId) => {
+      const s = get();
+      const shape = s.shapes[shapeId];
+      if (!shape) return;
+      s.pushHistorySnapshot();
+      const maxZ = Object.values(s.shapes).reduce(
+        (m, sh) => Math.max(m, sh.zIndex),
+        0
+      );
+      set({
+        shapes: {
+          ...s.shapes,
+          [shapeId]: { ...shape, zIndex: maxZ + 1 },
+        },
+      });
+      persist();
+    },
+
+    sendToBack: (shapeId) => {
+      const s = get();
+      const shape = s.shapes[shapeId];
+      if (!shape) return;
+      s.pushHistorySnapshot();
+      const minZ = Object.values(s.shapes).reduce(
+        (m, sh) => Math.min(m, sh.zIndex),
+        1
+      );
+      set({
+        shapes: {
+          ...s.shapes,
+          [shapeId]: { ...shape, zIndex: minZ - 1 },
+        },
+      });
+      persist();
+    },
+
+    insertQuickNode: (preset, kind, centerWorld, defaultLabel) => {
+      const s = get();
+      s.pushHistorySnapshot();
+      const w = kind === 'group' ? 320 : kind === 'pill' ? 168 : 190;
+      const h = kind === 'group' ? 200 : kind === 'diamond' ? 106 : kind === 'pill' ? 58 : 88;
+      const x = Math.round(centerWorld.x - w / 2);
+      const y = Math.round(centerWorld.y - h / 2);
+
+      const maxZ = Object.values(s.shapes).reduce(
+        (m, sh) => Math.max(m, sh.zIndex),
+        0
+      );
+      const minZ = Object.values(s.shapes).reduce(
+        (m, sh) => Math.min(m, sh.zIndex),
+        1
+      );
+
+      const shapeId = makeId('shp');
+      const textId = makeId('txt');
+      const presetInfo = SEMANTIC_PRESETS[preset];
+
+      const textW = Math.min(150, w - 32);
+      const textH = 26;
+      const offsetX = kind === 'group' ? 16 : Math.round((w - textW) / 2);
+      const offsetY = kind === 'group' ? 12 : Math.round((h - textH) / 2 + (preset !== 'default' ? 4 : 0));
+
+      const newShape: ShapeNode = {
+        id: shapeId,
+        kind,
+        x,
+        y,
+        width: w,
+        height: h,
+        preset,
+        stroke: preset === 'default' ? undefined : presetInfo.stroke,
+        strokeWidth: kind === 'group' ? 1.5 : 2,
+        childTextIds: [textId],
+        zIndex: kind === 'group' ? minZ - 1 : maxZ + 1,
+      };
+
+      const newText: TextNode = {
+        id: textId,
+        x: x + offsetX,
+        y: y + offsetY,
+        width: textW,
+        height: textH,
+        text: defaultLabel,
+        fontSize: kind === 'group' ? 12 : 14,
+        align: kind === 'group' ? 'left' : 'center',
+        parentShapeId: shapeId,
+        offsetX,
+        offsetY,
+      };
+
+      set({
+        shapes: { ...s.shapes, [shapeId]: newShape },
+        textNodes: { ...s.textNodes, [textId]: newText },
+        selectedIds: { shapes: [shapeId], textNodes: [], edges: [] },
+        editingTextId: textId,
+        tool: 'select',
+        showHint: false,
+      });
+      persist();
+      return shapeId;
+    },
+
+    applyAutoLayout: (direction = 'TD') => {
+      const s = get();
+      if (Object.keys(s.shapes).length === 0) return;
+      s.pushHistorySnapshot();
+      const laidOut = autoLayoutBoard(
+        { shapes: s.shapes, textNodes: s.textNodes, edges: s.edges },
+        direction
+      );
+      set({
+        shapes: laidOut.shapes,
+        textNodes: laidOut.textNodes,
+        edges: laidOut.edges,
       });
       persist();
     },

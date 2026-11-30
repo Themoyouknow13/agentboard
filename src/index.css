@@ -2,8 +2,8 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0d0f14;
-  --bg-surface: rgba(20, 23, 31, 0.88);
+  --bg-canvas: #0b0d13;
+  --bg-surface: rgba(18, 21, 30, 0.88);
   --border-subtle: rgba(255, 255, 255, 0.08);
   --border-active: rgba(129, 140, 248, 0.55);
 }
@@ -15,9 +15,38 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #0d0f14;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #0b0d13;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
+}
+
+code,
+pre,
+kbd,
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.glass-panel {
+  background: rgba(17, 20, 29, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 20px 50px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(16px);
+}
+
+@keyframes agentboard-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.edge-flow-animated {
+  animation: agentboard-flow 1.15s linear infinite;
 }
 
 /* Custom thin dark scrollbars for modals and inspector */

@@ -24,6 +24,7 @@ import {
 import { computeAlignmentGuides, snapToGrid, type AlignmentGuide } from '../../engine/snap';
 import { useBoardStore } from '../../store/useBoardStore';
 import type { Point, PortSide, Rect, ShapeKind, ShapeNode } from '../../types/board';
+import { ContextMenu, type ContextMenuState } from './ContextMenu';
 import { EdgeLayer, PortOverlay } from './EdgeLayer';
 import { EdgeLabelEditor } from './EdgeLabelEditor';
 import { GridBackground } from './GridBackground';
@@ -72,13 +73,18 @@ type InteractionState =
 
 interface WhiteboardCanvasProps {
   onOpenShortcuts: () => void;
+  onOpenCommandPalette: () => void;
 }
 
-export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
+export function WhiteboardCanvas({
+  onOpenShortcuts,
+  onOpenCommandPalette,
+}: WhiteboardCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<InteractionState>({ mode: 'idle' });
   const spaceHeldRef = useRef(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
 
   const [draftShape, setDraftShape] = useState<(Rect & { kind: ShapeKind }) | null>(null);
   const [candidateBindIds, setCandidateBindIds] = useState<string[]>([]);
@@ -209,6 +215,11 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
       const mod = e.ctrlKey || e.metaKey;
       const store = useBoardStore.getState();
 
+      if (mod && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        onOpenCommandPalette();
+        return;
+      }
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) store.redo();
@@ -249,6 +260,7 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
 
       if (e.key === 'Escape') {
         e.preventDefault();
+        setContextMenu(null);
         if (store.editingTextId) {
           store.commitTextNode(store.editingTextId);
         } else if (store.editingEdgeId) {
@@ -287,11 +299,20 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
         case 'h':
           setTool('hexagon');
           break;
+        case 'n':
+          setTool('sticky');
+          break;
+        case 'g':
+          setTool('group');
+          break;
         case 'f':
           setTool('freehand');
           break;
         case 'c':
           setTool('connect');
+          break;
+        case 'm':
+          store.toggleMiniMap();
           break;
       }
     };
@@ -309,7 +330,7 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [onOpenShortcuts, setTool]);
+  }, [onOpenCommandPalette, onOpenShortcuts, setTool]);
 
   const handleStartConnectFromPort = useCallback(
     (shapeId: string, port: PortSide, e: React.PointerEvent) => {
@@ -339,6 +360,7 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    setContextMenu(null);
     const screen = getScreenPoint(e.clientX, e.clientY);
     const world = screenToWorld(screen, viewport);
     const wasEditingOnDown = Boolean(editingTextId || editingEdgeId);
@@ -364,7 +386,9 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
       tool === 'rect' ||
       tool === 'pill' ||
       tool === 'diamond' ||
-      tool === 'hexagon'
+      tool === 'hexagon' ||
+      tool === 'sticky' ||
+      tool === 'group'
     ) {
       interactionRef.current = {
         mode: 'drawing_shape',
@@ -837,6 +861,27 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
     zoomAt(screen, viewport.zoom * factor);
   };
 
+  const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const screen = getScreenPoint(e.clientX, e.clientY);
+    const world = screenToWorld(screen, viewport);
+    const hitSh = hitTestShape(world);
+    if (hitSh) {
+      setSelection({ shapes: [hitSh.id], textNodes: [], edges: [] });
+      setContextMenu({
+        kind: 'shape',
+        screen: { x: e.clientX, y: e.clientY },
+        shapeId: hitSh.id,
+      });
+      return;
+    }
+    setContextMenu({
+      kind: 'canvas',
+      screen: { x: e.clientX, y: e.clientY },
+      world,
+    });
+  };
+
   const cursorClass =
     spaceHeld || tool === 'pan'
       ? 'cursor-grab active:cursor-grabbing'
@@ -858,7 +903,7 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
       onPointerUp={handlePointerUp}
       onDoubleClick={handleDoubleClick}
       onWheel={handleWheel}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={handleContextMenu}
     >
       <GridBackground viewport={viewport} />
 
@@ -884,6 +929,14 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
               }
             }}
             onDoubleClickEdge={(edgeId) => startEditingEdge(edgeId)}
+            onContextMenuEdge={(edgeId, ev) => {
+              setSelection({ shapes: [], textNodes: [], edges: [edgeId] });
+              setContextMenu({
+                kind: 'edge',
+                screen: { x: ev.clientX, y: ev.clientY },
+                edgeId,
+              });
+            }}
           />
 
           <ShapeLayer
@@ -945,6 +998,8 @@ export function WhiteboardCanvas({ onOpenShortcuts }: WhiteboardCanvasProps) {
           onCancel={() => startEditingEdge(null)}
         />
       )}
+
+      <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
     </div>
   );
 }

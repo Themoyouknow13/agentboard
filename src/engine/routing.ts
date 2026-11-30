@@ -100,7 +100,29 @@ export function getPortPosition(
     }
   }
 
-  // 'rect'
+  if (kind === 'sticky') {
+    const fold = Math.min(18, width * 0.2, height * 0.25);
+    switch (port) {
+      case 'n':
+        return { x: cx, y };
+      case 'ne':
+        return { x: x + width - fold / 2, y: y + fold / 2 };
+      case 'e':
+        return { x: x + width, y: cy };
+      case 'se':
+        return { x: x + width, y: y + height };
+      case 's':
+        return { x: cx, y: y + height };
+      case 'sw':
+        return { x, y: y + height };
+      case 'w':
+        return { x, y: cy };
+      case 'nw':
+        return { x, y };
+    }
+  }
+
+  // 'rect' | 'group'
   switch (port) {
     case 'n':
       return { x: cx, y };

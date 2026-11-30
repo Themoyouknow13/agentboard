@@ -15,6 +15,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
       ['O', 'Rounded Pill'],
       ['D', 'Diamond (Router)'],
       ['H', 'Hexagon (Memory)'],
+      ['N', 'Sticky Note'],
+      ['G', 'Group Frame'],
       ['F', 'Freehand to Shape'],
       ['C', 'Connect Shapes'],
     ],
@@ -22,12 +24,14 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
   {
     title: 'Navigation & Editing',
     items: [
+      ['Ctrl/Cmd + K', 'Command Palette'],
+      ['Right-Click', 'Context Menu'],
+      ['M', 'Toggle Mini-Map'],
       ['Space + Drag', 'Pan Canvas'],
       ['Mouse Wheel', 'Zoom at Cursor'],
       ['Double-click Shape', 'Edit Bound Text'],
       ['Double-click Edge', 'Edit Connector Label'],
-      ['Ctrl/Cmd + Z', 'Undo'],
-      ['Ctrl/Cmd + Shift + Z', 'Redo'],
+      ['Ctrl/Cmd + Z / Shift+Z', 'Undo / Redo'],
       ['Ctrl/Cmd + C / V / D', 'Copy / Paste / Duplicate'],
       ['Backspace / Del', 'Delete Selection'],
     ],
@@ -49,7 +53,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
       }}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#141720] p-5 shadow-2xl"
+        className="glass-panel w-full max-w-xl rounded-2xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
@@ -78,7 +82,7 @@ export function ShortcutsModal({ open, onClose }: ShortcutsModalProps) {
                     className="flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="text-zinc-300">{desc}</span>
-                    <kbd className="shrink-0 rounded border border-white/15 bg-[#0d0f14] px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                    <kbd className="shrink-0 rounded border border-white/15 bg-[#0b0d13] px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
                       {key}
                     </kbd>
                   </div>

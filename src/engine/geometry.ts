@@ -163,7 +163,17 @@ export function isPointInShape(
 
   switch (shape.kind) {
     case 'rect':
+    case 'group':
       return true;
+    case 'sticky': {
+      const fold = Math.min(18, shape.width * 0.2, shape.height * 0.25);
+      // Exclude chamfered top-right triangle
+      const inFold =
+        point.x > shape.x + shape.width - fold &&
+        point.y < shape.y + fold &&
+        point.x - (shape.x + shape.width - fold) > point.y - shape.y;
+      return !inFold;
+    }
     case 'pill': {
       const r = Math.min(shape.width, shape.height) / 2;
       const leftCircleX = shape.x + r;
@@ -197,6 +207,26 @@ export function getShapeSvgPath(shape: Rect & { kind: ShapeKind }): string {
     case 'rect': {
       const r = Math.min(10, width / 4, height / 4);
       return roundedRectPath(x, y, width, height, r);
+    }
+    case 'group': {
+      const r = Math.min(14, width / 4, height / 4);
+      return roundedRectPath(x, y, width, height, r);
+    }
+    case 'sticky': {
+      const fold = Math.min(18, width * 0.2, height * 0.25);
+      const r = 6;
+      return [
+        `M ${x + r} ${y}`,
+        `L ${x + width - fold} ${y}`,
+        `L ${x + width} ${y + fold}`,
+        `L ${x + width} ${y + height - r}`,
+        `A ${r} ${r} 0 0 1 ${x + width - r} ${y + height}`,
+        `L ${x + r} ${y + height}`,
+        `A ${r} ${r} 0 0 1 ${x} ${y + height - r}`,
+        `L ${x} ${y + r}`,
+        `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
+        'Z',
+      ].join(' ');
     }
     case 'pill': {
       const r = Math.min(width, height) / 2;

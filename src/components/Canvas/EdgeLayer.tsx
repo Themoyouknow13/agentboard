@@ -7,6 +7,7 @@ interface EdgeLayerProps {
   selectedEdgeIds: string[];
   onSelectEdge: (edgeId: string, shiftKey: boolean) => void;
   onDoubleClickEdge: (edgeId: string) => void;
+  onContextMenuEdge?: (edgeId: string, e: React.MouseEvent) => void;
 }
 
 export function EdgeLayer({
@@ -15,11 +16,11 @@ export function EdgeLayer({
   selectedEdgeIds,
   onSelectEdge,
   onDoubleClickEdge,
+  onContextMenuEdge,
 }: EdgeLayerProps) {
   const selectedEdgeSet = new Set(selectedEdgeIds);
   const edgeList = Object.values(edges);
 
-  // Collect unique edge colors for crisp SVG arrowheads
   const colors = new Set<string>(['#94a3b8', '#818cf8', '#a5b4fc']);
   for (const edge of edgeList) {
     if (edge.stroke) colors.add(edge.stroke);
@@ -47,7 +48,6 @@ export function EdgeLayer({
         })}
       </defs>
 
-      {/* Connector paths */}
       {edgeList.map((edge) => {
         const geom = computeEdgeGeometry(edge, shapes);
         if (!geom) return null;
@@ -55,7 +55,7 @@ export function EdgeLayer({
         const color = isSelected ? '#a5b4fc' : edge.stroke || '#94a3b8';
         const markerId = `edge-arrow-${color.replace(/[^a-zA-Z0-9]/g, '')}`;
         const label = edge.label.trim();
-        const pillW = Math.max(48, label.length * 7.2 + 18);
+        const pillW = Math.max(48, label.length * 7.2 + 20);
 
         return (
           <g key={edge.id} data-edge-id={edge.id}>
@@ -74,6 +74,13 @@ export function EdgeLayer({
                 e.stopPropagation();
                 onDoubleClickEdge(edge.id);
               }}
+              onContextMenu={(e) => {
+                if (onContextMenuEdge) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onContextMenuEdge(edge.id, e);
+                }
+              }}
             />
 
             {isSelected && (
@@ -91,11 +98,24 @@ export function EdgeLayer({
               d={geom.d}
               fill="none"
               stroke={color}
+              strokeOpacity={edge.animated ? 0.35 : 1}
               strokeWidth={isSelected ? 2.4 : 2}
               strokeDasharray={edge.dashed ? '6 5' : undefined}
               markerEnd={`url(#${markerId})`}
               className="pointer-events-none"
             />
+
+            {edge.animated && (
+              <path
+                d={geom.d}
+                fill="none"
+                stroke={isSelected ? '#c7d2fe' : edge.stroke || '#818cf8'}
+                strokeWidth={2.4}
+                strokeDasharray="8 10"
+                strokeLinecap="round"
+                className="pointer-events-none edge-flow-animated"
+              />
+            )}
 
             {label && (
               <g
@@ -112,13 +132,13 @@ export function EdgeLayer({
               >
                 <rect
                   x={-pillW / 2}
-                  y={-11}
+                  y={-11.5}
                   width={pillW}
-                  height={22}
-                  rx={6}
-                  fill="#141720"
+                  height={23}
+                  rx={7}
+                  fill="#121520"
                   stroke={isSelected ? '#a5b4fc' : color}
-                  strokeOpacity={isSelected ? 0.9 : 0.45}
+                  strokeOpacity={isSelected ? 0.95 : 0.48}
                   strokeWidth={1}
                 />
                 <text
@@ -171,7 +191,7 @@ export function PortOverlay({
     <g>
       {Array.from(portShapeIds).map((shapeId) => {
         const shape = shapes[shapeId];
-        if (!shape) return null;
+        if (!shape || shape.kind === 'group') return null;
         const isSingleSelected =
           selectedShapeIds.length === 1 && selectedShapeIds[0] === shapeId;
         const portsToShow = isSingleSelected ? CARDINAL_PORTS : ALL_PORTS;
@@ -186,6 +206,7 @@ export function PortOverlay({
                   key={port}
                   data-port={port}
                   data-port-shape={shapeId}
+                  className="group"
                   style={{ cursor: 'crosshair' }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
@@ -193,10 +214,19 @@ export function PortOverlay({
                   }}
                 >
                   <circle cx={pt.x} cy={pt.y} r={11} fill="transparent" />
+                  {isCardinal && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={8}
+                      fill="rgba(129, 140, 248, 0.14)"
+                      className="pointer-events-none"
+                    />
+                  )}
                   <circle
                     cx={pt.x}
                     cy={pt.y}
-                    r={isCardinal ? 5.5 : 3.5}
+                    r={isCardinal ? 5.2 : 3.5}
                     fill={isCardinal ? '#1e1b4b' : '#181c28'}
                     stroke={isCardinal ? '#818cf8' : '#64748b'}
                     strokeWidth={isCardinal ? 2 : 1.5}
@@ -210,4 +240,3 @@ export function PortOverlay({
     </g>
   );
 }
-

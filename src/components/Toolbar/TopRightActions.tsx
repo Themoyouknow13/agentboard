@@ -1,5 +1,6 @@
-import { Download, Share2, Sparkles, Trash2 } from 'lucide-react';
-import { SAMPLE_AGENT_FLOW } from '../../data/sampleAgentFlow';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Download, Share2, Sparkles, Trash2 } from 'lucide-react';
+import { AGENT_TEMPLATES } from '../../data/templates';
 import { useBoardStore } from '../../store/useBoardStore';
 
 interface TopRightActionsProps {
@@ -8,28 +9,84 @@ interface TopRightActionsProps {
 }
 
 export function TopRightActions({ onOpenExport, onOpenShare }: TopRightActionsProps) {
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const loadBoard = useBoardStore((s) => s.loadBoard);
   const clearBoard = useBoardStore((s) => s.clearBoard);
   const zoomToFit = useBoardStore((s) => s.zoomToFit);
+  const setBoardTitle = useBoardStore((s) => s.setBoardTitle);
 
-  const handleLoadSample = () => {
-    loadBoard(SAMPLE_AGENT_FLOW);
+  useEffect(() => {
+    if (!templatesOpen) return;
+    const onDocDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setTemplatesOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', onDocDown);
+    return () => window.removeEventListener('pointerdown', onDocDown);
+  }, [templatesOpen]);
+
+  const handleLoadTemplate = (templateId: string) => {
+    const tpl = AGENT_TEMPLATES.find((t) => t.id === templateId) ?? AGENT_TEMPLATES[0];
+    loadBoard(tpl.data);
+    setBoardTitle(tpl.name);
     const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const h = typeof window !== 'undefined' ? window.innerHeight : 800;
     zoomToFit(w, h);
+    setTemplatesOpen(false);
   };
 
   return (
-    <div className="pointer-events-auto fixed top-3 right-3 z-30 flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#14171f]/90 px-2 py-1.5 shadow-2xl shadow-black/50 backdrop-blur-md">
-      <button
-        type="button"
-        data-testid="load-sample-btn"
-        onClick={handleLoadSample}
-        className="flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-500/15"
-      >
-        <Sparkles size={13} />
-        <span className="hidden sm:inline">Sample Flow</span>
-      </button>
+    <div
+      ref={menuRef}
+      className="glass-panel pointer-events-auto fixed top-3 right-3 z-30 flex items-center gap-1.5 rounded-2xl px-2 py-1.5"
+    >
+      <div className="relative">
+        <button
+          type="button"
+          data-testid="templates-btn"
+          onClick={() => setTemplatesOpen((o) => !o)}
+          className="flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-500/15"
+        >
+          <Sparkles size={13} />
+          <span className="hidden sm:inline">Templates</span>
+          <ChevronDown size={12} className="opacity-70" />
+        </button>
+
+        {templatesOpen && (
+          <div
+            data-testid="templates-menu"
+            className="glass-panel absolute top-9 right-0 z-40 w-72 rounded-xl p-1.5"
+          >
+            <div className="px-2.5 py-1.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+              AI Agent Architectures
+            </div>
+            {AGENT_TEMPLATES.map((tpl, idx) => (
+              <button
+                key={tpl.id}
+                type="button"
+                data-testid={idx === 0 ? 'load-sample-btn' : `template-${tpl.id}`}
+                onClick={() => handleLoadTemplate(tpl.id)}
+                className="flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-white/8"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-zinc-100">
+                    {tpl.name}
+                  </span>
+                  <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[9px] text-indigo-300">
+                    {tpl.badge}
+                  </span>
+                </div>
+                <span className="text-[11px] leading-snug text-zinc-400">
+                  {tpl.description}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <button
         type="button"
@@ -48,7 +105,7 @@ export function TopRightActions({ onOpenExport, onOpenShare }: TopRightActionsPr
         className="flex h-7 items-center gap-1.5 rounded-lg bg-indigo-500/20 px-2.5 text-xs font-medium text-indigo-200 ring-1 ring-indigo-400/40 transition hover:bg-indigo-500/30"
       >
         <Download size={13} />
-        <span>Export / Import</span>
+        <span className="hidden md:inline">Export</span>
       </button>
 
       <button

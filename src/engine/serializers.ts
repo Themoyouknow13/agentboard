@@ -136,6 +136,10 @@ function wrapMermaidShape(
       return `${nodeId}{"${safe}"}`;
     case 'hexagon':
       return `${nodeId}{{"${safe}"}}`;
+    case 'sticky':
+      return `${nodeId}[/"${safe}"/]`;
+    case 'group':
+      return `${nodeId}["${safe}"]`;
     case 'rect':
     default:
       return `${nodeId}["${safe}"]`;
@@ -287,10 +291,14 @@ export function exportBoardToSvg(
     const stroke = shape.stroke || preset.stroke;
     const d = getShapeSvgPath(shape);
 
+    const dashAttr = shape.kind === 'group' ? ' stroke-dasharray="7 5"' : '';
+    const fillOut =
+      shape.kind === 'group' && !shape.fill ? 'rgba(99, 102, 241, 0.05)' : fill;
+
     shapeParts.push(
-      `<path d="${d}" fill="${escapeXml(fill)}" stroke="${escapeXml(
+      `<path d="${d}" fill="${escapeXml(fillOut)}" stroke="${escapeXml(
         stroke
-      )}" stroke-width="${shape.strokeWidth}" />`
+      )}" stroke-width="${shape.strokeWidth}"${dashAttr} />`
     );
 
     if (shape.preset !== 'default') {

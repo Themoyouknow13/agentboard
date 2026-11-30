@@ -1,4 +1,10 @@
-export type ShapeKind = 'rect' | 'pill' | 'diamond' | 'hexagon';
+export type ShapeKind =
+  | 'rect'
+  | 'pill'
+  | 'diamond'
+  | 'hexagon'
+  | 'sticky'
+  | 'group';
 
 export type PortSide = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
 
@@ -20,6 +26,8 @@ export type ToolMode =
   | 'pill'
   | 'diamond'
   | 'hexagon'
+  | 'sticky'
+  | 'group'
   | 'freehand'
   | 'connect'
   | 'pan';
@@ -81,6 +89,7 @@ export interface Edge {
   routing: EdgeRouting;
   label: string;
   dashed?: boolean;
+  animated?: boolean;
   stroke?: string;
 }
 

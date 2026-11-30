@@ -3,15 +3,20 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  ArrowDownToLine,
   ArrowLeftRight,
+  ArrowUpToLine,
   ChevronDown,
   ChevronRight,
   Circle,
   Diamond,
   GitCommitHorizontal,
+  Group,
   Hexagon,
+  Sparkles,
   Spline,
   Square,
+  StickyNote,
   Trash2,
   Unlink,
 } from 'lucide-react';
@@ -24,6 +29,8 @@ const SHAPE_KINDS: Array<{ kind: ShapeKind; label: string; icon: React.ReactNode
   { kind: 'pill', label: 'Pill', icon: <Circle size={13} /> },
   { kind: 'diamond', label: 'Diamond', icon: <Diamond size={13} /> },
   { kind: 'hexagon', label: 'Hex', icon: <Hexagon size={13} /> },
+  { kind: 'sticky', label: 'Sticky', icon: <StickyNote size={13} /> },
+  { kind: 'group', label: 'Group', icon: <Group size={13} /> },
 ];
 
 export function PropertiesPanel() {
@@ -38,6 +45,8 @@ export function PropertiesPanel() {
   const updateShape = useBoardStore((s) => s.updateShape);
   const centerShapeText = useBoardStore((s) => s.centerShapeText);
   const unbindShapeText = useBoardStore((s) => s.unbindShapeText);
+  const bringToFront = useBoardStore((s) => s.bringToFront);
+  const sendToBack = useBoardStore((s) => s.sendToBack);
   const updateEdge = useBoardStore((s) => s.updateEdge);
   const reverseEdge = useBoardStore((s) => s.reverseEdge);
   const updateTextNode = useBoardStore((s) => s.updateTextNode);
@@ -61,7 +70,7 @@ export function PropertiesPanel() {
       data-testid="properties-panel"
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      className="pointer-events-auto fixed top-16 left-3 z-30 max-h-[calc(100vh-5rem)] w-64 overflow-y-auto rounded-xl border border-white/10 bg-[#14171f]/92 p-3 shadow-2xl shadow-black/60 backdrop-blur-md"
+      className="glass-panel pointer-events-auto fixed top-16 left-3 z-30 max-h-[calc(100vh-10rem)] w-64 overflow-y-auto rounded-2xl p-3"
     >
       <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-2">
         <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
@@ -130,7 +139,7 @@ export function PropertiesPanel() {
             <div className="mb-1.5 text-[11px] font-medium text-zinc-400">
               Shape
             </div>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-1">
               {SHAPE_KINDS.map((item) => {
                 const active = selShapes.every((s) => s.kind === item.kind);
                 return (
@@ -203,6 +212,27 @@ export function PropertiesPanel() {
               >
                 <Unlink size={12} />
                 <span>Unbind</span>
+              </button>
+            </div>
+          )}
+
+          {primaryShape && (
+            <div className="flex gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => bringToFront(primaryShape.id)}
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-white/10"
+              >
+                <ArrowUpToLine size={12} />
+                <span>Front</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => sendToBack(primaryShape.id)}
+                className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-white/10"
+              >
+                <ArrowDownToLine size={12} />
+                <span>Back</span>
               </button>
             </div>
           )}
@@ -339,9 +369,9 @@ export function PropertiesPanel() {
 
           <div>
             <div className="mb-1.5 text-[11px] font-medium text-zinc-400">
-              Line Style
+              Line Style &amp; Flow
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -373,6 +403,25 @@ export function PropertiesPanel() {
                 }`}
               >
                 Dashed
+              </button>
+              <button
+                type="button"
+                data-testid="toggle-edge-animated"
+                onClick={() => {
+                  pushHistorySnapshot();
+                  const nextAnim = !selEdges.every((e) => Boolean(e.animated));
+                  selEdges.forEach((e) =>
+                    updateEdge(e.id, { animated: nextAnim }, false)
+                  );
+                }}
+                className={`flex items-center justify-center gap-1 rounded-lg border py-1 text-[11px] font-medium ${
+                  selEdges.every((e) => Boolean(e.animated))
+                    ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-200'
+                    : 'border-white/10 text-zinc-300 hover:bg-white/5'
+                }`}
+              >
+                <Sparkles size={11} />
+                <span>Flow</span>
               </button>
             </div>
           </div>
@@ -419,7 +468,7 @@ export function PropertiesPanel() {
             <div className="mb-1.5 text-[11px] font-medium text-zinc-400">
               Font Size
             </div>
-            <div className="grid grid-cols-4 gap-1">
+            <div className="grid grid-cols-3 gap-1">
               {[13, 15, 18, 22].map((size) => (
                 <button
                   key={size}

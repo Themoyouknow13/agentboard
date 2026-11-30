@@ -1,4 +1,4 @@
-import { Grid, HelpCircle, Maximize2, Minus, Plus } from 'lucide-react';
+import { Grid, HelpCircle, Map as MapIcon, Maximize2, Minus, Plus } from 'lucide-react';
 import { useBoardStore } from '../../store/useBoardStore';
 
 interface ZoomControlsProps {
@@ -12,12 +12,28 @@ export function ZoomControls({ onOpenShortcuts }: ZoomControlsProps) {
   const zoomToFit = useBoardStore((s) => s.zoomToFit);
   const snapToGridEnabled = useBoardStore((s) => s.snapToGridEnabled);
   const toggleSnapToGrid = useBoardStore((s) => s.toggleSnapToGrid);
+  const showMiniMap = useBoardStore((s) => s.showMiniMap);
+  const toggleMiniMap = useBoardStore((s) => s.toggleMiniMap);
 
   const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const h = typeof window !== 'undefined' ? window.innerHeight : 800;
 
   return (
-    <div className="pointer-events-auto fixed right-3 bottom-3 z-30 flex items-center gap-1 rounded-xl border border-white/10 bg-[#14171f]/90 px-2 py-1 shadow-xl backdrop-blur-md">
+    <div className="glass-panel pointer-events-auto fixed right-3 bottom-3 z-30 flex items-center gap-1 rounded-xl px-2 py-1">
+      <button
+        type="button"
+        data-testid="toggle-minimap-btn"
+        onClick={toggleMiniMap}
+        title={showMiniMap ? 'Hide Mini-Map (M)' : 'Show Mini-Map (M)'}
+        className={`flex h-7 w-7 items-center justify-center rounded-lg transition ${
+          showMiniMap
+            ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40'
+            : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
+        }`}
+      >
+        <MapIcon size={14} />
+      </button>
+
       <button
         type="button"
         onClick={toggleSnapToGrid}

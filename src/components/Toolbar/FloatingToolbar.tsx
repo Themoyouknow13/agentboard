@@ -3,14 +3,17 @@ import {
   Circle,
   Diamond,
   GitCommitHorizontal,
+  Group,
   Hand,
   Hexagon,
+  LayoutGrid,
   Lock,
   MousePointer2,
   Pencil,
   Redo2,
   Spline,
   Square,
+  StickyNote,
   Type,
   Undo2,
   Unlock,
@@ -33,6 +36,8 @@ const TOOLS: ToolButtonDef[] = [
   { id: 'pill', label: 'Pill', shortcut: 'O', icon: <Circle size={15} /> },
   { id: 'diamond', label: 'Diamond', shortcut: 'D', icon: <Diamond size={15} /> },
   { id: 'hexagon', label: 'Hexagon', shortcut: 'H', icon: <Hexagon size={15} /> },
+  { id: 'sticky', label: 'Sticky Note', shortcut: 'N', icon: <StickyNote size={15} /> },
+  { id: 'group', label: 'Group Frame', shortcut: 'G', icon: <Group size={15} /> },
   { id: 'freehand', label: 'Freehand to Shape', shortcut: 'F', icon: <Pencil size={15} /> },
   { id: 'connect', label: 'Connect', shortcut: 'C', icon: <ArrowRight size={15} /> },
 ];
@@ -44,13 +49,23 @@ export function FloatingToolbar() {
   const toggleToolLock = useBoardStore((s) => s.toggleToolLock);
   const defaultRouting = useBoardStore((s) => s.defaultRouting);
   const setDefaultRouting = useBoardStore((s) => s.setDefaultRouting);
+  const applyAutoLayout = useBoardStore((s) => s.applyAutoLayout);
+  const zoomToFit = useBoardStore((s) => s.zoomToFit);
+  const hasShapes = useBoardStore((s) => Object.keys(s.shapes).length > 0);
   const canUndo = useBoardStore((s) => s.history.past.length > 0);
   const canRedo = useBoardStore((s) => s.history.future.length > 0);
   const undo = useBoardStore((s) => s.undo);
   const redo = useBoardStore((s) => s.redo);
 
+  const handleAutoLayout = () => {
+    applyAutoLayout('TD');
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    zoomToFit(w, h);
+  };
+
   return (
-    <div className="pointer-events-auto fixed top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-white/10 bg-[#14171f]/90 px-2 py-1.5 shadow-2xl shadow-black/50 backdrop-blur-md">
+    <div className="glass-panel pointer-events-auto fixed top-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl px-2 py-1.5">
       <div className="flex items-center gap-0.5 pr-1.5 border-r border-white/10">
         <button
           type="button"
@@ -58,7 +73,7 @@ export function FloatingToolbar() {
           title={toolLock ? 'Tool Lock ON (stays on active tool)' : 'Tool Lock OFF (returns to Select after draw)'}
           className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs transition ${
             toolLock
-              ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40'
+              ? 'bg-indigo-500/25 text-indigo-300 ring-1 ring-indigo-400/45'
               : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
           }`}
         >
@@ -76,14 +91,14 @@ export function FloatingToolbar() {
               data-tool={t.id}
               onClick={() => setTool(t.id)}
               title={`${t.label} (${t.shortcut})`}
-              className={`group relative flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium transition ${
+              className={`group relative flex h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-medium transition ${
                 active
-                  ? 'bg-indigo-500/25 text-indigo-200 ring-1 ring-indigo-400/50'
+                  ? 'bg-indigo-500/25 text-indigo-200 ring-1 ring-indigo-400/50 shadow-sm shadow-indigo-500/20'
                   : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-100'
               }`}
             >
               {t.icon}
-              <span className="hidden sm:inline text-[10px] font-mono opacity-60">
+              <span className="hidden lg:inline text-[10px] font-mono opacity-60">
                 {t.shortcut === 'Space' ? '' : t.shortcut}
               </span>
             </button>
@@ -105,9 +120,21 @@ export function FloatingToolbar() {
           ) : (
             <GitCommitHorizontal size={14} className="text-emerald-400" />
           )}
-          <span className="hidden md:inline">
+          <span className="hidden xl:inline">
             {defaultRouting === 'bezier' ? 'Bezier' : 'Elbow'}
           </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="auto-layout-btn"
+          onClick={handleAutoLayout}
+          disabled={!hasShapes}
+          title="Auto-Layout Flowchart (Top-Down)"
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] font-medium text-zinc-300 transition hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none"
+        >
+          <LayoutGrid size={14} className="text-cyan-400" />
+          <span className="hidden xl:inline">Tidy</span>
         </button>
       </div>
 
