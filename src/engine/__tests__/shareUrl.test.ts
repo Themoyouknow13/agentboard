@@ -110,4 +110,14 @@ describe('shareUrl engine', () => {
     expect(url).not.toContain('#old-hash');
     expect(length).toBe(url.length);
   });
+
+  it('uses public GitHub Pages URL when sharing from desktop app origin', async () => {
+    const data = sampleData();
+    const { url } = await buildShareUrl(
+      data,
+      'https://agentboard.app/index.html'
+    );
+
+    expect(url.startsWith('https://themoyouknow13.github.io/agentboard/#board=')).toBe(true);
+  });
 });

@@ -4,3 +4,6 @@ dist/
 .env.local
 .DS_Store
 *.log
+desktop/bin/
+desktop/obj/
+desktop/release/

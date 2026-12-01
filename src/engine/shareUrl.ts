@@ -126,12 +126,18 @@ export async function decodeBoardFromHash(hash: string): Promise<BoardData | nul
   };
 }
 
+export const PUBLIC_APP_URL = 'https://themoyouknow13.github.io/agentboard/';
+
 export async function buildShareUrl(
   data: BoardData,
   currentHref: string
 ): Promise<{ url: string; length: number }> {
   const hash = await encodeBoardToHash(data);
-  const baseHref = currentHref.split('#')[0];
+  const rawBase = currentHref.split('#')[0];
+  const baseHref =
+    rawBase.startsWith('https://agentboard.app') || rawBase.startsWith('file://')
+      ? PUBLIC_APP_URL
+      : rawBase;
   const url = `${baseHref}${hash}`;
   return { url, length: url.length };
 }

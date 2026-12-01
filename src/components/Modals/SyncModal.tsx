@@ -22,7 +22,7 @@ import {
   type CloudBoardEntry,
   type GistConfig,
 } from '../../engine/gistSync';
-import { buildShareUrl } from '../../engine/shareUrl';
+import { buildShareUrl, decodeBoardFromHash } from '../../engine/shareUrl';
 import { useBoardStore } from '../../store/useBoardStore';
 
 interface SyncModalProps {
@@ -39,6 +39,8 @@ export function SyncModal({ open, onClose }: SyncModalProps) {
 
   const [shareUrl, setShareUrl] = useState('');
   const [copied, setCopied] = useState(false);
+  const [pasteLink, setPasteLink] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
 
   const [config, setConfig] = useState<GistConfig | null>(() => loadGistConfig());
   const [tokenInput, setTokenInput] = useState('');
@@ -51,6 +53,8 @@ export function SyncModal({ open, onClose }: SyncModalProps) {
   useEffect(() => {
     if (!open) return;
     setCopied(false);
+    setPasteLink('');
+    setPasteError(null);
     setError(null);
     setStatusMsg(null);
     let cancelled = false;
@@ -104,6 +108,29 @@ export function SyncModal({ open, onClose }: SyncModalProps) {
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard fallback ignored
+    }
+  };
+
+  const handleLoadPastedLink = async () => {
+    const raw = pasteLink.trim();
+    const idx = raw.indexOf('#board=');
+    const hash = idx >= 0 ? raw.slice(idx) : raw.startsWith('gz.') || raw.startsWith('raw.') ? `#board=${raw}` : '';
+    if (!hash) {
+      setPasteError('Paste a full AgentBoard share link containing #board=...');
+      return;
+    }
+    try {
+      setPasteError(null);
+      const data = await decodeBoardFromHash(hash);
+      if (!data) {
+        setPasteError('Invalid share link format.');
+        return;
+      }
+      loadBoard(data);
+      zoomToFit(window.innerWidth, window.innerHeight);
+      onClose();
+    } catch (err) {
+      setPasteError(err instanceof Error ? err.message : 'Failed to decode share link.');
     }
   };
 
@@ -287,6 +314,39 @@ export function SyncModal({ open, onClose }: SyncModalProps) {
                 {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
                 <span>{copied ? 'Copied!' : 'Copy Link'}</span>
               </button>
+            </div>
+
+            <div className="mt-3 border-t border-white/8 pt-3">
+              <div className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                Open a Share Link
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  data-testid="paste-share-link-input"
+                  value={pasteLink}
+                  onChange={(e) => setPasteLink(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleLoadPastedLink();
+                    }
+                  }}
+                  placeholder="Paste https://.../#board=gz... link from another device"
+                  className="flex-1 rounded-lg border border-white/10 bg-[#141720] px-2.5 py-1.5 font-mono text-[11px] text-zinc-200 outline-none focus:border-indigo-400/70 placeholder:text-zinc-500"
+                />
+                <button
+                  type="button"
+                  data-testid="load-share-link-btn"
+                  onClick={() => void handleLoadPastedLink()}
+                  className="shrink-0 rounded-lg border border-white/10 bg-white/8 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/15"
+                >
+                  Load
+                </button>
+              </div>
+              {pasteError && (
+                <div className="mt-1.5 text-[11px] text-rose-300">{pasteError}</div>
+              )}
             </div>
           </section>
 
