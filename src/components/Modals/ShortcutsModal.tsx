@@ -15,6 +15,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
       ['O', 'Rounded Pill'],
       ['D', 'Diamond (Router)'],
       ['H', 'Hexagon (Memory)'],
+      ['E', 'Gate (Octagon)'],
+      ['A', 'Artifact (Document)'],
       ['N', 'Sticky Note'],
       ['G', 'Group Frame'],
       ['F', 'Freehand to Shape'],
@@ -25,6 +27,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     title: 'Navigation & Editing',
     items: [
       ['Ctrl/Cmd + K', 'Command Palette'],
+      ['L', 'Toggle Diagram Legend'],
       ['Right-Click', 'Context Menu'],
       ['M', 'Toggle Mini-Map'],
       ['Space + Drag', 'Pan Canvas'],

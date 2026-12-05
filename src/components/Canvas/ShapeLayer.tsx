@@ -3,29 +3,38 @@ import {
   Box,
   Cpu,
   Database,
+  FileText,
   GitBranch,
   Play,
+  ShieldCheck,
   StickyNote,
   UserCheck,
   Wrench,
+  Zap,
 } from 'lucide-react';
 import {
   PRESET_ORDER,
   SEMANTIC_PRESETS,
   type PresetIconKey,
 } from '../../constants/presets';
-import { getShapeSvgPath } from '../../engine/geometry';
+import { getOctagonCuts, getShapeSvgPath } from '../../engine/geometry';
 import type { ShapeNode } from '../../types/board';
 
 function PresetIcon({ icon, color }: { icon: PresetIconKey; color: string }) {
   const props = { size: 10, strokeWidth: 2.3, color };
   switch (icon) {
+    case 'zap':
+      return <Zap {...props} />;
     case 'bot':
       return <Bot {...props} />;
     case 'wrench':
       return <Wrench {...props} />;
     case 'git-branch':
       return <GitBranch {...props} />;
+    case 'shield-check':
+      return <ShieldCheck {...props} />;
+    case 'file-text':
+      return <FileText {...props} />;
     case 'database':
       return <Database {...props} />;
     case 'user-check':
@@ -74,8 +83,8 @@ export function ShapeLayer({
               x2="0%"
               y2="100%"
             >
-              <stop offset="0%" stopColor={p.accent} stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#121520" stopOpacity="0.94" />
+              <stop offset="0%" stopColor={p.accent} stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#121520" stopOpacity="0.95" />
             </linearGradient>
           );
         })}
@@ -85,6 +94,8 @@ export function ShapeLayer({
         const preset = SEMANTIC_PRESETS[shape.preset];
         const isGroup = shape.kind === 'group';
         const isSticky = shape.kind === 'sticky';
+        const isArtifact = shape.kind === 'artifact';
+        const isGate = shape.kind === 'gate';
         const stroke = shape.stroke || preset.stroke;
         const fill =
           shape.fill ||
@@ -104,19 +115,34 @@ export function ShapeLayer({
               ? shape.x + 18
               : shape.kind === 'hexagon'
                 ? shape.x + Math.min(shape.width * 0.18, shape.height * 0.42) + 4
-                : shape.x + 10;
-        const badgeY = shape.kind === 'diamond' ? shape.y + 16 : shape.y + 8;
+                : isGate
+                  ? shape.x + getOctagonCuts(shape).cutX + 4
+                  : shape.x + 10;
+        const badgeY = shape.kind === 'diamond' ? shape.y + 14 : shape.y + 8;
 
-        const stickyFold = isSticky
-          ? Math.min(18, shape.width * 0.2, shape.height * 0.25)
-          : 0;
+        const cornerFold =
+          isSticky || isArtifact
+            ? Math.min(18, shape.width * 0.2, shape.height * 0.25)
+            : 0;
 
-        const modelName = shape.metadata?.model?.trim();
+        const tier = shape.metadata?.tier;
+        const customModel = shape.metadata?.model?.trim();
+        const hasChip = Boolean(tier || customModel);
+
+        const effectiveStroke = isSelected
+          ? '#a5b4fc'
+          : isHovered
+            ? '#cbd5e1'
+            : isSticky && !shape.stroke && shape.preset === 'default'
+              ? '#f59e0b'
+              : stroke;
 
         return (
           <g
             key={shape.id}
             data-shape-id={shape.id}
+            data-shape-kind={shape.kind}
+            data-shape-preset={shape.preset}
             filter={!isGroup ? 'url(#node-shadow)' : undefined}
           >
             {isSelected && (
@@ -132,15 +158,7 @@ export function ShapeLayer({
             <path
               d={d}
               fill={fill}
-              stroke={
-                isSelected
-                  ? '#a5b4fc'
-                  : isHovered
-                    ? '#cbd5e1'
-                    : isSticky && !shape.stroke && shape.preset === 'default'
-                      ? '#f59e0b'
-                      : stroke
-              }
+              stroke={effectiveStroke}
               strokeWidth={isSelected ? shape.strokeWidth + 0.5 : shape.strokeWidth}
               strokeDasharray={isGroup ? '7 5' : undefined}
               style={{ transition: 'stroke 120ms ease' }}
@@ -163,20 +181,16 @@ export function ShapeLayer({
               />
             )}
 
-            {/* Folded corner accent for sticky notes */}
-            {isSticky && stickyFold > 0 && (
+            {/* Folded corner accent for sticky notes and artifacts */}
+            {(isSticky || isArtifact) && cornerFold > 0 && (
               <path
-                d={`M ${shape.x + shape.width - stickyFold} ${shape.y} L ${
-                  shape.x + shape.width - stickyFold
-                } ${shape.y + stickyFold} L ${shape.x + shape.width} ${
-                  shape.y + stickyFold
+                d={`M ${shape.x + shape.width - cornerFold} ${shape.y} L ${
+                  shape.x + shape.width - cornerFold
+                } ${shape.y + cornerFold} L ${shape.x + shape.width} ${
+                  shape.y + cornerFold
                 } Z`}
-                fill="rgba(255, 255, 255, 0.12)"
-                stroke={
-                  isSelected
-                    ? '#a5b4fc'
-                    : shape.stroke || (shape.preset === 'default' ? '#f59e0b' : stroke)
-                }
+                fill="rgba(255, 255, 255, 0.14)"
+                stroke={effectiveStroke}
                 strokeWidth={1}
                 strokeLinejoin="round"
                 className="pointer-events-none"
@@ -188,16 +202,16 @@ export function ShapeLayer({
               <foreignObject
                 x={badgeX}
                 y={badgeY}
-                width={96}
+                width={104}
                 height={20}
                 className="pointer-events-none overflow-visible"
               >
                 <div
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wider uppercase"
                   style={{
                     backgroundColor: preset.badgeBg,
                     color: preset.badgeText,
-                    border: `1px solid ${stroke}55`,
+                    border: `1px solid ${stroke}66`,
                     lineHeight: 1.1,
                   }}
                 >
@@ -215,26 +229,48 @@ export function ShapeLayer({
                 height={20}
                 className="pointer-events-none overflow-visible"
               >
-                <div className="inline-flex items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-amber-200 uppercase">
+                <div className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-amber-500/18 px-1.5 py-0.5 text-[9.5px] font-semibold tracking-wider text-amber-100 uppercase">
                   <StickyNote size={9} />
                   <span>NOTE</span>
                 </div>
               </foreignObject>
             )}
 
-            {/* Bottom-right Model Chip when metadata.model is configured */}
-            {modelName && !isGroup && (
+            {/* Bottom-right Tier + Custom Model Chip */}
+            {hasChip && !isGroup && (
               <foreignObject
                 x={shape.x + 10}
-                y={shape.y + shape.height - 20}
+                y={shape.y + shape.height - 21}
                 width={Math.max(40, shape.width - 20)}
-                height={18}
+                height={19}
                 className="pointer-events-none overflow-visible"
               >
                 <div className="flex justify-end">
-                  <div className="inline-flex max-w-full items-center gap-1 truncate rounded border border-white/10 bg-[#0b0d13]/85 px-1.5 py-0.5 font-mono text-[9px] text-zinc-300">
-                    <Cpu size={8} className="shrink-0 text-indigo-400" />
-                    <span className="truncate">{modelName}</span>
+                  <div
+                    data-testid="node-model-chip"
+                    className="inline-flex max-w-full items-center gap-1 truncate rounded border border-white/15 bg-[#0b0d13]/92 px-1.5 py-0.5 font-mono text-[9.5px] text-zinc-100"
+                  >
+                    <Cpu
+                      size={9}
+                      className={`shrink-0 ${
+                        tier === 'strong'
+                          ? 'text-amber-300'
+                          : tier === 'cheap'
+                            ? 'text-emerald-300'
+                            : 'text-indigo-300'
+                      }`}
+                    />
+                    {tier && (
+                      <span
+                        className={`font-semibold uppercase ${
+                          tier === 'strong' ? 'text-amber-200' : 'text-emerald-200'
+                        }`}
+                      >
+                        {tier}
+                      </span>
+                    )}
+                    {tier && customModel && <span className="text-zinc-400">·</span>}
+                    {customModel && <span className="truncate">{customModel}</span>}
                   </div>
                 </div>
               </foreignObject>

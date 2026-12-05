@@ -4,20 +4,29 @@ export type ShapeKind =
   | 'diamond'
   | 'hexagon'
   | 'sticky'
-  | 'group';
+  | 'group'
+  | 'gate'
+  | 'artifact';
 
 export type PortSide = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
 
 export type EdgeRouting = 'bezier' | 'orthogonal';
 
+export type EdgeStyle = 'default' | 'fallback';
+
 export type SemanticPresetId =
   | 'default'
+  | 'trigger'
   | 'agent'
   | 'tool'
   | 'router'
+  | 'gate'
+  | 'artifact'
   | 'memory'
   | 'hitl'
   | 'terminal';
+
+export type ModelTier = 'cheap' | 'strong';
 
 export type ToolMode =
   | 'select'
@@ -26,6 +35,8 @@ export type ToolMode =
   | 'pill'
   | 'diamond'
   | 'hexagon'
+  | 'gate'
+  | 'artifact'
   | 'sticky'
   | 'group'
   | 'freehand'
@@ -60,7 +71,9 @@ export interface TextNode {
 }
 
 export interface ShapeMetadata {
+  tier?: ModelTier;
   model?: string;
+  modelLegacy?: string;
   description?: string;
 }
 
@@ -88,6 +101,8 @@ export interface Edge {
   targetPort: PortSide;
   routing: EdgeRouting;
   label: string;
+  style?: EdgeStyle;
+  maxRetries?: number;
   dashed?: boolean;
   animated?: boolean;
   stroke?: string;
@@ -125,6 +140,8 @@ export interface AgentGraphEdge {
   to: string;
   condition: string;
   routing: EdgeRouting;
+  style?: EdgeStyle;
+  maxRetries?: number;
   dashed?: boolean;
 }
 

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   Bot,
   Database,
   Download,
+  FileText,
   GitBranch,
   Group,
   LayoutGrid,
@@ -11,11 +13,13 @@ import {
   Play,
   Search,
   Share2,
+  ShieldCheck,
   Sparkles,
   StickyNote,
   Trash2,
   UserCheck,
   Wrench,
+  Zap,
 } from 'lucide-react';
 import { AGENT_TEMPLATES } from '../../data/templates';
 import { screenToWorld } from '../../engine/geometry';
@@ -26,6 +30,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   onOpenExport: () => void;
   onOpenShare: () => void;
+  onToggleLegend: () => void;
 }
 
 interface CommandItem {
@@ -42,6 +47,7 @@ export function CommandPalette({
   onClose,
   onOpenExport,
   onOpenShare,
+  onToggleLegend,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -71,6 +77,14 @@ export function CommandPalette({
 
     const insertItems: CommandItem[] = [
       {
+        id: 'ins-trigger',
+        group: 'Insert Node',
+        label: 'Insert Trigger / Event',
+        hint: 'Blue Pill',
+        icon: <Zap size={14} className="text-blue-400" />,
+        run: () => insertQuickNode('trigger', 'pill', center, 'Inbound Event'),
+      },
+      {
         id: 'ins-agent',
         group: 'Insert Node',
         label: 'Insert Agent / LLM Node',
@@ -93,6 +107,22 @@ export function CommandPalette({
         hint: 'Amber Diamond',
         icon: <GitBranch size={14} className="text-amber-400" />,
         run: () => insertQuickNode('router', 'diamond', center, 'Route?'),
+      },
+      {
+        id: 'ins-gate',
+        group: 'Insert Node',
+        label: 'Insert Gate / Check',
+        hint: 'Octagon (E)',
+        icon: <ShieldCheck size={14} className="text-orange-400" />,
+        run: () => insertQuickNode('gate', 'gate', center, 'QA Gate'),
+      },
+      {
+        id: 'ins-artifact',
+        group: 'Insert Node',
+        label: 'Insert Artifact / File',
+        hint: 'Doc (A)',
+        icon: <FileText size={14} className="text-teal-400" />,
+        run: () => insertQuickNode('artifact', 'artifact', center, 'Brief.md'),
       },
       {
         id: 'ins-memory',
@@ -179,6 +209,14 @@ export function CommandPalette({
         run: () => zoomToFit(w, h),
       },
       {
+        id: 'act-legend',
+        group: 'Actions',
+        label: 'Toggle Diagram Legend',
+        hint: 'L',
+        icon: <BookOpen size={14} className="text-indigo-300" />,
+        run: () => onToggleLegend(),
+      },
+      {
         id: 'act-minimap',
         group: 'Actions',
         label: 'Toggle Mini-Map',
@@ -227,6 +265,7 @@ export function CommandPalette({
     toggleSnapToGrid,
     onOpenShare,
     onOpenExport,
+    onToggleLegend,
     clearBoard,
   ]);
 

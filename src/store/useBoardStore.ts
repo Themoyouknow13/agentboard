@@ -8,6 +8,7 @@ import {
 } from '../engine/binding';
 import { clampZoom, getCombinedBounds, zoomAtPoint } from '../engine/geometry';
 import { autoLayoutBoard } from '../engine/layout';
+import { normalizeBoard } from '../engine/migrate';
 import type {
   BoardData,
   Edge,
@@ -66,7 +67,17 @@ function loadInitialPersisted(): Partial<PersistedPayload> {
       parsed.textNodes &&
       parsed.edges
     ) {
-      return parsed;
+      const normalized = normalizeBoard({
+        shapes: parsed.shapes,
+        textNodes: parsed.textNodes,
+        edges: parsed.edges,
+      });
+      return {
+        ...parsed,
+        shapes: normalized.shapes,
+        textNodes: normalized.textNodes,
+        edges: normalized.edges,
+      };
     }
   } catch {
     // Ignore corrupt localStorage
@@ -1062,10 +1073,11 @@ export const useBoardStore = create<BoardStore>((set, get) => {
     loadBoard: (data, viewport) => {
       const s = get();
       s.pushHistorySnapshot();
+      const normalized = normalizeBoard(structuredClone(data));
       set({
-        shapes: structuredClone(data.shapes),
-        textNodes: structuredClone(data.textNodes),
-        edges: structuredClone(data.edges),
+        shapes: normalized.shapes,
+        textNodes: normalized.textNodes,
+        edges: normalized.edges,
         ...(viewport ? { viewport } : {}),
         selectedIds: { shapes: [], textNodes: [], edges: [] },
         editingTextId: null,

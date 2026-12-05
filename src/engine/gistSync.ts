@@ -1,4 +1,5 @@
 import type { BoardData } from '../types/board';
+import { normalizeBoard } from './migrate';
 
 export const GIST_SYNC_FILENAME = 'agentboard-boards.json';
 const GIST_CONFIG_STORAGE_KEY = 'agentboard:v1:gist-config';
@@ -137,7 +138,15 @@ function parseVaultContent(raw: string | undefined): Record<string, CloudBoardEn
   if (!parsed || typeof parsed !== 'object' || !parsed.boards || typeof parsed.boards !== 'object') {
     return {};
   }
-  return parsed.boards;
+  const out: Record<string, CloudBoardEntry> = {};
+  for (const [id, entry] of Object.entries(parsed.boards)) {
+    if (!entry || typeof entry !== 'object' || !entry.data) continue;
+    out[id] = {
+      ...entry,
+      data: normalizeBoard(entry.data),
+    };
+  }
+  return out;
 }
 
 export async function pullCloudBoards(

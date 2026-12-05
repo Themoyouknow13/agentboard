@@ -46,7 +46,7 @@ function sampleBoard(): BoardData & { viewport: Viewport } {
         strokeWidth: 2,
         childTextIds: ['t3'],
         zIndex: 3,
-        metadata: { model: 'gemini-2.5-pro' },
+        metadata: { tier: 'strong', model: 'custom-planner' },
       },
     },
     textNodes: {
@@ -122,7 +122,8 @@ describe('serializers (JSON, Mermaid, SVG)', () => {
 
     expect(parsed.version).toBe(1);
     expect(parsed.agentGraph.nodes).toHaveLength(3);
-    expect(parsed.agentGraph.nodes[2].metadata.model).toBe('gemini-2.5-pro');
+    expect(parsed.agentGraph.nodes[2].metadata.tier).toBe('strong');
+    expect(parsed.agentGraph.nodes[2].metadata.model).toBe('custom-planner');
     expect(parsed.agentGraph.edges[1].condition).toBe('Confidence > 0.8');
 
     const restored = parseBoardFromJson(json);
@@ -150,5 +151,128 @@ describe('serializers (JSON, Mermaid, SVG)', () => {
     expect(svg).not.toContain('<foreignObject');
     expect(svg).toContain('Confidence &gt; 0.8');
     expect(svg).toContain('Planner');
+  });
+
+  it('serializes trigger, gate, artifact shapes, fallback edges, and retry limits to Mermaid and SVG', () => {
+    const state: BoardData & { viewport: Viewport } = {
+      viewport: { x: 0, y: 0, zoom: 1 },
+      shapes: {
+        trig: {
+          id: 'trig',
+          kind: 'pill',
+          x: 0,
+          y: 0,
+          width: 150,
+          height: 56,
+          preset: 'trigger',
+          strokeWidth: 2,
+          childTextIds: ['t_trig'],
+          zIndex: 1,
+        },
+        gate: {
+          id: 'gate',
+          kind: 'gate',
+          x: 240,
+          y: 0,
+          width: 160,
+          height: 90,
+          preset: 'gate',
+          strokeWidth: 2,
+          childTextIds: ['t_gate'],
+          zIndex: 2,
+        },
+        art: {
+          id: 'art',
+          kind: 'artifact',
+          x: 480,
+          y: 0,
+          width: 160,
+          height: 80,
+          preset: 'artifact',
+          strokeWidth: 2,
+          childTextIds: ['t_art'],
+          zIndex: 3,
+          metadata: { tier: 'cheap' },
+        },
+      },
+      textNodes: {
+        t_trig: {
+          id: 't_trig',
+          x: 20,
+          y: 18,
+          width: 110,
+          height: 22,
+          text: 'Inbound',
+          fontSize: 14,
+          align: 'center',
+          parentShapeId: 'trig',
+        },
+        t_gate: {
+          id: 't_gate',
+          x: 270,
+          y: 34,
+          width: 100,
+          height: 22,
+          text: 'QA Gate',
+          fontSize: 14,
+          align: 'center',
+          parentShapeId: 'gate',
+        },
+        t_art: {
+          id: 't_art',
+          x: 505,
+          y: 28,
+          width: 110,
+          height: 22,
+          text: 'Brief',
+          fontSize: 14,
+          align: 'center',
+          parentShapeId: 'art',
+        },
+      },
+      edges: {
+        ef: {
+          id: 'ef',
+          sourceShapeId: 'trig',
+          sourcePort: 'e',
+          targetShapeId: 'gate',
+          targetPort: 'w',
+          routing: 'bezier',
+          label: 'quota out',
+          style: 'fallback',
+        },
+        er: {
+          id: 'er',
+          sourceShapeId: 'gate',
+          sourcePort: 'e',
+          targetShapeId: 'art',
+          targetPort: 'w',
+          routing: 'bezier',
+          label: 'fail',
+          maxRetries: 3,
+          dashed: true,
+        },
+      },
+    };
+
+    const mermaid = exportBoardToMermaid(state, 'LR');
+    expect(mermaid).toContain('n1(["Inbound"]):::trigger');
+    expect(mermaid).toContain('n2{{"QA Gate"}}:::gate');
+    expect(mermaid).toContain('n3[/"Brief"/]:::artifact');
+    expect(mermaid).toContain('-.->|"quota out"|');
+    expect(mermaid).toContain('-.->|"fail (max 3)"|');
+    expect(mermaid).toContain('linkStyle 0 stroke:#f87171');
+    expect(mermaid).toContain('classDef trigger');
+    expect(mermaid).toContain('classDef gate');
+    expect(mermaid).toContain('classDef artifact');
+
+    const svg = exportBoardToSvg(state);
+    expect(svg).toContain('TRIGGER');
+    expect(svg).toContain('GATE');
+    expect(svg).toContain('ARTIFACT');
+    expect(svg).toContain('CHEAP');
+    expect(svg).toContain('#f87171');
+    expect(svg).toContain('! quota out');
+    expect(svg).toContain('max 3');
   });
 });

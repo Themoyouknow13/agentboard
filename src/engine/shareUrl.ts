@@ -1,4 +1,5 @@
 import type { BoardData, Edge, ShapeNode, TextNode } from '../types/board';
+import { normalizeBoard } from './migrate';
 
 const HASH_PREFIX = '#board=';
 
@@ -119,11 +120,11 @@ export async function decodeBoardFromHash(hash: string): Promise<BoardData | nul
     throw new Error('Shared board payload is missing shapes, textNodes, or edges.');
   }
 
-  return {
+  return normalizeBoard({
     shapes: obj.shapes as Record<string, ShapeNode>,
     textNodes: obj.textNodes as Record<string, TextNode>,
     edges: obj.edges as Record<string, Edge>,
-  };
+  });
 }
 
 export const PUBLIC_APP_URL = 'https://themoyouknow13.github.io/agentboard/';

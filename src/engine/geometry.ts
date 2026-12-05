@@ -139,6 +139,28 @@ export function getHexagonPoints(rect: Rect): Point[] {
   ];
 }
 
+export function getOctagonCuts(rect: Rect): { cutX: number; cutY: number } {
+  return {
+    cutX: Math.min(rect.width * 0.2, rect.height * 0.36, 26),
+    cutY: Math.min(rect.height * 0.28, rect.width * 0.22, 24),
+  };
+}
+
+export function getOctagonPoints(rect: Rect): Point[] {
+  const { cutX, cutY } = getOctagonCuts(rect);
+  const { x, y, width, height } = rect;
+  return [
+    { x: x + cutX, y },
+    { x: x + width - cutX, y },
+    { x: x + width, y: y + cutY },
+    { x: x + width, y: y + height - cutY },
+    { x: x + width - cutX, y: y + height },
+    { x: x + cutX, y: y + height },
+    { x, y: y + height - cutY },
+    { x, y: y + cutY },
+  ];
+}
+
 export function isPointInPolygon(point: Point, polygon: Point[]): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -165,7 +187,8 @@ export function isPointInShape(
     case 'rect':
     case 'group':
       return true;
-    case 'sticky': {
+    case 'sticky':
+    case 'artifact': {
       const fold = Math.min(18, shape.width * 0.2, shape.height * 0.25);
       // Exclude chamfered top-right triangle
       const inFold =
@@ -173,6 +196,9 @@ export function isPointInShape(
         point.y < shape.y + fold &&
         point.x - (shape.x + shape.width - fold) > point.y - shape.y;
       return !inFold;
+    }
+    case 'gate': {
+      return isPointInPolygon(point, getOctagonPoints(shape));
     }
     case 'pill': {
       const r = Math.min(shape.width, shape.height) / 2;
@@ -212,7 +238,8 @@ export function getShapeSvgPath(shape: Rect & { kind: ShapeKind }): string {
       const r = Math.min(14, width / 4, height / 4);
       return roundedRectPath(x, y, width, height, r);
     }
-    case 'sticky': {
+    case 'sticky':
+    case 'artifact': {
       const fold = Math.min(18, width * 0.2, height * 0.25);
       const r = 6;
       return [
@@ -227,6 +254,10 @@ export function getShapeSvgPath(shape: Rect & { kind: ShapeKind }): string {
         `A ${r} ${r} 0 0 1 ${x + r} ${y}`,
         'Z',
       ].join(' ');
+    }
+    case 'gate': {
+      const pts = getOctagonPoints(shape);
+      return `M ${pts.map((p) => `${p.x} ${p.y}`).join(' L ')} Z`;
     }
     case 'pill': {
       const r = Math.min(width, height) / 2;

@@ -6,10 +6,14 @@ import {
   Bot,
   Copy,
   Edit3,
+  FileText,
   GitBranch,
   Group,
   LayoutGrid,
   Maximize2,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Spline,
   StickyNote,
@@ -17,6 +21,7 @@ import {
   Type,
   Unlink,
   Wrench,
+  Zap,
 } from 'lucide-react';
 import { useBoardStore } from '../../store/useBoardStore';
 import type { Point } from '../../types/board';
@@ -203,6 +208,36 @@ export function ContextMenu({ menu, onClose }: ContextMenuProps) {
             type="button"
             className={itemCls}
             onClick={() => {
+              updateEdge(edge.id, {
+                style: edge.style === 'fallback' ? 'default' : 'fallback',
+              });
+              onClose();
+            }}
+          >
+            <ShieldAlert size={13} className="text-red-400" />
+            <span>
+              {edge.style === 'fallback' ? 'Set Default Edge' : 'Set Fallback Edge'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={itemCls}
+            onClick={() => {
+              updateEdge(edge.id, {
+                maxRetries: edge.maxRetries ? undefined : 3,
+              });
+              onClose();
+            }}
+          >
+            <RotateCcw size={13} className="text-amber-300" />
+            <span>
+              {edge.maxRetries ? 'Clear Retry Cap' : 'Add Retry Cap (max 3)'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={itemCls}
+            onClick={() => {
               reverseEdge(edge.id);
               onClose();
             }}
@@ -242,6 +277,17 @@ export function ContextMenu({ menu, onClose }: ContextMenuProps) {
             type="button"
             className={itemCls}
             onClick={() => {
+              insertQuickNode('trigger', 'pill', menu.world, 'Inbound Event');
+              onClose();
+            }}
+          >
+            <Zap size={13} className="text-blue-400" />
+            <span>Insert Trigger</span>
+          </button>
+          <button
+            type="button"
+            className={itemCls}
+            onClick={() => {
               insertQuickNode('agent', 'rect', menu.world, 'Planner Agent');
               onClose();
             }}
@@ -270,6 +316,28 @@ export function ContextMenu({ menu, onClose }: ContextMenuProps) {
           >
             <GitBranch size={13} className="text-amber-400" />
             <span>Insert Router</span>
+          </button>
+          <button
+            type="button"
+            className={itemCls}
+            onClick={() => {
+              insertQuickNode('gate', 'gate', menu.world, 'QA Gate');
+              onClose();
+            }}
+          >
+            <ShieldCheck size={13} className="text-orange-400" />
+            <span>Insert Gate</span>
+          </button>
+          <button
+            type="button"
+            className={itemCls}
+            onClick={() => {
+              insertQuickNode('artifact', 'artifact', menu.world, 'Brief.md');
+              onClose();
+            }}
+          >
+            <FileText size={13} className="text-teal-400" />
+            <span>Insert Artifact</span>
           </button>
           <button
             type="button"

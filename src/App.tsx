@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Command, Sparkles, X } from 'lucide-react';
+import { LegendPanel } from './components/Canvas/LegendPanel';
 import { MiniMap } from './components/Canvas/MiniMap';
 import { WhiteboardCanvas } from './components/Canvas/WhiteboardCanvas';
 import { PropertiesPanel } from './components/Inspector/PropertiesPanel';
@@ -19,6 +20,7 @@ export function App() {
   const [shareOpen, setShareOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showLegend, setShowLegend] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
 
@@ -66,6 +68,7 @@ export function App() {
       <WhiteboardCanvas
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onOpenCommandPalette={() => setPaletteOpen(true)}
+        onToggleLegend={() => setShowLegend((s) => !s)}
       />
 
       {/* Top-left workspace header pill */}
@@ -124,7 +127,12 @@ export function App() {
       />
       <PropertiesPanel />
       <MiniMap />
-      <ZoomControls onOpenShortcuts={() => setShortcutsOpen(true)} />
+      <LegendPanel open={showLegend} onClose={() => setShowLegend(false)} />
+      <ZoomControls
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        showLegend={showLegend}
+        onToggleLegend={() => setShowLegend((s) => !s)}
+      />
 
       {shareToast && (
         <div
@@ -176,6 +184,7 @@ export function App() {
         onClose={() => setPaletteOpen(false)}
         onOpenExport={() => setExportOpen(true)}
         onOpenShare={() => setShareOpen(true)}
+        onToggleLegend={() => setShowLegend((s) => !s)}
       />
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
       <SyncModal open={shareOpen} onClose={() => setShareOpen(false)} />

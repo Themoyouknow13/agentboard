@@ -1,5 +1,5 @@
 import type { Edge, Point, PortSide, Rect, ShapeKind, ShapeNode } from '../types/board';
-import { distance, getHexagonInset } from './geometry';
+import { distance, getHexagonInset, getOctagonCuts } from './geometry';
 
 export const CARDINAL_PORTS: PortSide[] = ['n', 'e', 's', 'w'];
 export const ALL_PORTS: PortSide[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
@@ -100,7 +100,29 @@ export function getPortPosition(
     }
   }
 
-  if (kind === 'sticky') {
+  if (kind === 'gate') {
+    const { cutX, cutY } = getOctagonCuts(shape);
+    switch (port) {
+      case 'n':
+        return { x: cx, y };
+      case 'ne':
+        return { x: x + width - cutX / 2, y: y + cutY / 2 };
+      case 'e':
+        return { x: x + width, y: cy };
+      case 'se':
+        return { x: x + width - cutX / 2, y: y + height - cutY / 2 };
+      case 's':
+        return { x: cx, y: y + height };
+      case 'sw':
+        return { x: x + cutX / 2, y: y + height - cutY / 2 };
+      case 'w':
+        return { x, y: cy };
+      case 'nw':
+        return { x: x + cutX / 2, y: y + cutY / 2 };
+    }
+  }
+
+  if (kind === 'sticky' || kind === 'artifact') {
     const fold = Math.min(18, width * 0.2, height * 0.25);
     switch (port) {
       case 'n':

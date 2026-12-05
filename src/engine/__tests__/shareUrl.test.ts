@@ -20,7 +20,7 @@ function sampleData(): BoardData {
         strokeWidth: 2,
         childTextIds: ['t1'],
         zIndex: 1,
-        metadata: { model: 'gemini-2.5-pro' },
+        metadata: { tier: 'strong' },
       },
       s2: {
         id: 's2',

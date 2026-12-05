@@ -74,11 +74,13 @@ type InteractionState =
 interface WhiteboardCanvasProps {
   onOpenShortcuts: () => void;
   onOpenCommandPalette: () => void;
+  onToggleLegend: () => void;
 }
 
 export function WhiteboardCanvas({
   onOpenShortcuts,
   onOpenCommandPalette,
+  onToggleLegend,
 }: WhiteboardCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<InteractionState>({ mode: 'idle' });
@@ -299,6 +301,12 @@ export function WhiteboardCanvas({
         case 'h':
           setTool('hexagon');
           break;
+        case 'e':
+          setTool('gate');
+          break;
+        case 'a':
+          setTool('artifact');
+          break;
         case 'n':
           setTool('sticky');
           break;
@@ -313,6 +321,9 @@ export function WhiteboardCanvas({
           break;
         case 'm':
           store.toggleMiniMap();
+          break;
+        case 'l':
+          onToggleLegend();
           break;
       }
     };
@@ -330,7 +341,7 @@ export function WhiteboardCanvas({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [onOpenCommandPalette, onOpenShortcuts, setTool]);
+  }, [onOpenCommandPalette, onOpenShortcuts, onToggleLegend, setTool]);
 
   const handleStartConnectFromPort = useCallback(
     (shapeId: string, port: PortSide, e: React.PointerEvent) => {
@@ -387,6 +398,8 @@ export function WhiteboardCanvas({
       tool === 'pill' ||
       tool === 'diamond' ||
       tool === 'hexagon' ||
+      tool === 'gate' ||
+      tool === 'artifact' ||
       tool === 'sticky' ||
       tool === 'group'
     ) {
@@ -795,7 +808,13 @@ export function WhiteboardCanvas({
               width: Math.max(MIN_SHAPE_WIDTH, raw.width),
               height: Math.max(MIN_SHAPE_HEIGHT, raw.height),
             };
-      createShapeWithAutoBind(state.kind, rect);
+      const preset =
+        state.kind === 'gate'
+          ? 'gate'
+          : state.kind === 'artifact'
+            ? 'artifact'
+            : 'default';
+      createShapeWithAutoBind(state.kind, rect, preset);
       return;
     }
 

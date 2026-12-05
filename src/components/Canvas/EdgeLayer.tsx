@@ -1,3 +1,4 @@
+import { FALLBACK_EDGE_DASH, FALLBACK_EDGE_STROKE } from '../../constants/presets';
 import { ALL_PORTS, CARDINAL_PORTS, computeEdgeGeometry, getPortPosition } from '../../engine/routing';
 import type { Edge, PortSide, ShapeNode } from '../../types/board';
 
@@ -21,7 +22,12 @@ export function EdgeLayer({
   const selectedEdgeSet = new Set(selectedEdgeIds);
   const edgeList = Object.values(edges);
 
-  const colors = new Set<string>(['#94a3b8', '#818cf8', '#a5b4fc']);
+  const colors = new Set<string>([
+    '#94a3b8',
+    '#818cf8',
+    '#a5b4fc',
+    FALLBACK_EDGE_STROKE,
+  ]);
   for (const edge of edgeList) {
     if (edge.stroke) colors.add(edge.stroke);
   }
@@ -52,13 +58,39 @@ export function EdgeLayer({
         const geom = computeEdgeGeometry(edge, shapes);
         if (!geom) return null;
         const isSelected = selectedEdgeSet.has(edge.id);
-        const color = isSelected ? '#a5b4fc' : edge.stroke || '#94a3b8';
+        const isFallback = edge.style === 'fallback';
+        const color = isSelected
+          ? '#a5b4fc'
+          : isFallback
+            ? FALLBACK_EDGE_STROKE
+            : edge.stroke || '#94a3b8';
         const markerId = `edge-arrow-${color.replace(/[^a-zA-Z0-9]/g, '')}`;
-        const label = edge.label.trim();
-        const pillW = Math.max(48, label.length * 7.2 + 20);
+        const rawLabel = edge.label.trim();
+        const displayLabel =
+          isFallback && rawLabel
+            ? `! ${rawLabel}`
+            : isFallback
+              ? '! Fallback'
+              : rawLabel;
+        const hasLabel = Boolean(displayLabel);
+        const pillW = Math.max(52, displayLabel.length * 7.2 + 22);
+        const hasRetries = Boolean(edge.maxRetries && edge.maxRetries > 0);
+        const retryText = hasRetries ? `max ${edge.maxRetries}` : '';
+        const retryW = Math.max(46, retryText.length * 6.8 + 16);
+        const retryOffsetY = hasLabel ? 21 : 0;
+
+        const dashArray = isFallback
+          ? FALLBACK_EDGE_DASH
+          : edge.dashed
+            ? '6 5'
+            : undefined;
 
         return (
-          <g key={edge.id} data-edge-id={edge.id}>
+          <g
+            key={edge.id}
+            data-edge-id={edge.id}
+            data-edge-style={edge.style ?? 'default'}
+          >
             {/* Wide invisible hit target */}
             <path
               d={geom.d}
@@ -98,14 +130,14 @@ export function EdgeLayer({
               d={geom.d}
               fill="none"
               stroke={color}
-              strokeOpacity={edge.animated ? 0.35 : 1}
+              strokeOpacity={edge.animated && !isFallback ? 0.38 : 1}
               strokeWidth={isSelected ? 2.4 : 2}
-              strokeDasharray={edge.dashed ? '6 5' : undefined}
+              strokeDasharray={dashArray}
               markerEnd={`url(#${markerId})`}
               className="pointer-events-none"
             />
 
-            {edge.animated && (
+            {edge.animated && !isFallback && (
               <path
                 d={geom.d}
                 fill="none"
@@ -117,7 +149,7 @@ export function EdgeLayer({
               />
             )}
 
-            {label && (
+            {hasLabel && (
               <g
                 transform={`translate(${geom.labelPoint.x}, ${geom.labelPoint.y})`}
                 style={{ cursor: 'pointer' }}
@@ -136,9 +168,9 @@ export function EdgeLayer({
                   width={pillW}
                   height={23}
                   rx={7}
-                  fill="#121520"
+                  fill={isFallback ? '#201216' : '#121520'}
                   stroke={isSelected ? '#a5b4fc' : color}
-                  strokeOpacity={isSelected ? 0.95 : 0.48}
+                  strokeOpacity={isSelected ? 0.95 : 0.65}
                   strokeWidth={1}
                 />
                 <text
@@ -147,9 +179,50 @@ export function EdgeLayer({
                   textAnchor="middle"
                   fontSize={11.5}
                   fontWeight={500}
-                  fill="#e4e4e7"
+                  fill={isFallback ? '#fecaca' : '#f4f4f5'}
                 >
-                  {label}
+                  {displayLabel}
+                </text>
+              </g>
+            )}
+
+            {hasRetries && (
+              <g
+                data-testid="edge-retry-pill"
+                transform={`translate(${geom.labelPoint.x}, ${
+                  geom.labelPoint.y + retryOffsetY
+                })`}
+                style={{ cursor: 'pointer' }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  onSelectEdge(edge.id, e.shiftKey);
+                }}
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  onDoubleClickEdge(edge.id);
+                }}
+              >
+                <rect
+                  x={-retryW / 2}
+                  y={-9.5}
+                  width={retryW}
+                  height={19}
+                  rx={6}
+                  fill="#1f1810"
+                  stroke="#f59e0b"
+                  strokeOpacity={0.75}
+                  strokeWidth={1}
+                />
+                <text
+                  x={0}
+                  y={3.5}
+                  textAnchor="middle"
+                  fontSize={10}
+                  fontWeight={600}
+                  className="font-mono"
+                  fill="#fef3c7"
+                >
+                  {retryText}
                 </text>
               </g>
             )}
